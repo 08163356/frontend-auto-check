@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "case",
+  "type": "object",
+  "required": ["id", "title", "layer", "priority", "automation", "writes", "steps", "assert"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$" },
+    "title": { "type": "string" },
+    "module": { "type": "string", "description": "所属功能模块；用于按模块单独跑、查询和报告分组" },
+    "author": { "type": "string", "description": "用例作者；沙箱推送时自动补全" },
+    "contributors": { "type": "array", "items": { "type": "string" }, "description": "后续修改者；沙箱推送时自动追加" },
+    "covers": { "type": "array", "items": { "type": "string", "pattern": "^AC-\\d+$" }, "description": "本用例验证的需求验收点" },
+    "layer": { "enum": ["L0", "L1", "L2"] },
+    "priority": { "enum": ["p0", "p1", "p2"] },
+    "automation": { "enum": ["auto", "hold"] },
+    "holdReason": { "type": "string" },
+    "writes": { "type": "boolean" },
+    "dependsOn": { "type": "array", "items": { "type": "string" } },
+    "matrix": { "type": "object" },
+    "fixture": { "type": "object" },
+    "steps": { "type": "array", "items": { "type": "object" } },
+    "assert": { "type": "array", "items": { "type": "object" } }
+  },
+  "additionalProperties": true
+}

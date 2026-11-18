@@ -1,0 +1,88 @@
+# Copy this file to project.local.yaml (gitignored) and edit it for your environment.
+# NEVER commit addresses, tokens, identity headers or internal hostnames into the public repository.
+# Every value here can also be supplied through FAC_* environment variables.
+
+project:
+  name: my-project
+  suiteName: 冒烟测试
+  adapter: ./adapters/demo/adapter.mjs
+  # Optional: classify old cases that have no `module` field into submodules.
+  # moduleRules:
+  #   - { match: "checkout|pay", module: 结算 }
+  #   - { match: "search|list", module: 列表 }
+  # boundaryPolicy: "写上你们项目自己的边界用例要求"
+
+runtime:
+  root: ./runtime
+  results: results
+  workspaces: workspaces
+  contrib: contrib
+  baseline: baseline
+
+cases:
+  root: cases
+  layers: [L0, L1, L2]
+
+schema:
+  primitives: schema/primitives.json
+  assertions: schema/assertions.json
+  case: schema/case.schema.json
+
+# Local mode: everything on localhost. No server host required.
+report:
+  base: http://localhost:9090
+  port: 9090
+  host: 127.0.0.1
+
+# Independent deployment: point these at your runner host and supply a token via
+# FAC_AGENT_TOKEN (env) or agent.tokenFile (a path outside the repository).
+agent:
+  url: http://localhost:9091
+  port: 9091
+  host: 127.0.0.1
+  token: ''
+  tokenFile: ''
+
+mcp:
+  port: 9092
+  host: 127.0.0.1
+  token: ''
+  tokenFile: ''
+  toolPrefix: fac_
+
+# If the target system needs an identity header, configure its NAME only here.
+# The VALUE comes from the `user` argument (or identity.staticValue), never hardcoded.
+identity:
+  header: ''
+  valueFrom: user
+  staticValue: ''
+
+target:
+  baseUrl: http://localhost:8080
+  entryMode: native
+  branch: main
+  allowMutation: false
+  layerDefault: L0,L1
+  layerDefaultFull: L0,L1,L2
+
+# Optional: auto-push saved cases into a repository. Leave remote empty to keep
+# everything local; saved items will be marked "pending" with a clear reason.
+git:
+  remote: ''
+  branch: main
+  cloneDir: ''
+  authorName: auto-check-bot
+  authorEmail: bot@localhost
+
+busy:
+  sandboxMin: 3
+  readonlyMin: 10
+  fullMin: 40
+  onlyMin: 5
+  probeMin: 2
+
+limits:
+  maxFileBytes: 262144
+  maxFilesPerWorkspace: 200
+  workspaceTtlHours: 72
+  maxFixRounds: 3

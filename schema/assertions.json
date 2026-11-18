@@ -1,0 +1,13 @@
+{
+  "assertions": [
+    { "type": "result-ok", "desc": "步骤成功完成", "params": { "step": "string" } },
+    { "type": "count-equals", "desc": "行数等于预期", "params": { "step": "string", "expect": "number" } },
+    { "type": "value-equals", "desc": "字段值等于预期", "params": { "step": "string", "field": "string", "expect": "string" } },
+    { "type": "set-equals", "desc": "集合完全一致", "params": { "step": "string", "expect": "array" } },
+    { "type": "empty-state-visible", "desc": "页面就绪且明确为空", "params": { "step": "string" } },
+    { "type": "text-visible", "desc": "结果中包含指定文案", "params": { "step": "string", "text": "string" } }
+  ],
+  "bannedPatterns": [
+    { "pattern": "应该|可能|大概|看起来", "reason": "软断言：描述里不能有猜测词，必须写可判定的证据" }
+  ]
+}

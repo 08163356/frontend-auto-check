@@ -1,0 +1,23 @@
+id: demo-write-boundary
+title: 提交：写操作边界需人工确认后才放开
+module: 提交
+author: demo
+layer: L1
+priority: p1
+automation: hold
+holdReason: 会写入真实数据，需要人确认目标环境和数据前提；确认后把 automation 改为 auto 并删除本行
+writes: true
+covers: [AC-5]
+steps:
+  - id: open
+    use: open-page
+    with: { page: demo }
+  - id: select
+    use: select-item
+    with: { name: alpha }
+assert:
+  - type: value-equals
+    step: select
+    field: selected
+    expect: alpha
+    desc: 选中了目标项

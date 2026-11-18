@@ -1,0 +1,20 @@
+{
+  "name": "frontend-auto-check",
+  "version": "0.1.0",
+  "description": "Requirement-to-acceptance automation kit: any AI can turn a requirement document into executable cases, run them in an isolated workspace, and return per-acceptance-criterion report links. Zero runtime dependencies.",
+  "type": "module",
+  "bin": {
+    "fac": "./bin/local.mjs",
+    "fac-init": "./bin/init.mjs",
+    "fac-serve": "./bin/serve.mjs"
+  },
+  "scripts": {
+    "test": "node tests/selftest-all.mjs",
+    "demo": "node bin/local.mjs demo",
+    "serve": "node bin/serve.mjs",
+    "init": "node bin/init.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "private": false
+}

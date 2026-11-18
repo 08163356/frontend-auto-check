@@ -1,0 +1,9 @@
+{
+  "primitives": [
+    { "id": "open-page", "desc": "打开页面并等待就绪", "params": { "page": "string" }, "mutation": false },
+    { "id": "set-filter", "desc": "输入过滤词", "params": { "value": "string" }, "mutation": false },
+    { "id": "read-list", "desc": "读取当前可见行", "params": {}, "mutation": false },
+    { "id": "select-item", "desc": "选中一项", "params": { "name": "string" }, "mutation": false },
+    { "id": "click-noop", "desc": "点击（示例）", "params": {}, "mutation": false }
+  ]
+}

@@ -1,0 +1,24 @@
+id: demo-filter-empty
+title: 文件列表：无结果时显示明确空态
+module: 文件列表
+author: demo
+layer: L1
+priority: p1
+automation: auto
+writes: false
+covers: [AC-4]
+dependsOn: [demo-site-up]
+steps:
+  - id: open
+    use: open-page
+    with: { page: demo }
+  - id: noresult
+    use: set-filter
+    with: { value: zzz-not-exist }
+  - id: rows
+    use: read-list
+    with: { }
+assert:
+  - type: empty-state-visible
+    step: rows
+    desc: 页面已就绪且确实没有匹配项，不是「还没渲染」

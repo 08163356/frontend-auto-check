@@ -1,0 +1,15 @@
+# 运行时产物（可能包含被测系统的 URL、执行人、截图，一律不入库）
+runtime/
+results/
+workspaces/
+contrib/.push-state.json
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
+
+# 本地配置：允许每个人放自己的地址/凭据，但绝不提交
+project.local.yaml
+.env
+*.token
+config/secrets.*

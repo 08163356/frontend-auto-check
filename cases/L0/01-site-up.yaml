@@ -1,0 +1,24 @@
+id: demo-site-up
+title: 站点：页面渲染后可读取列表
+module: 站点
+author: demo
+layer: L0
+priority: p0
+automation: auto
+writes: false
+covers: [AC-1]
+steps:
+  - id: open
+    use: open-page
+    with: { page: demo }
+  - id: rows
+    use: read-list
+    with: { }
+assert:
+  - type: result-ok
+    step: open
+    desc: 页面成功打开
+  - type: count-equals
+    step: rows
+    expect: 4
+    desc: 初始列表有 4 项

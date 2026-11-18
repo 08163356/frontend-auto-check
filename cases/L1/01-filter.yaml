@@ -1,0 +1,29 @@
+id: demo-filter-basic
+title: 文件列表：输入过滤词后只显示匹配项
+module: 文件列表
+author: demo
+layer: L1
+priority: p1
+automation: auto
+writes: false
+covers: [AC-2, AC-3]
+dependsOn: [demo-site-up]
+steps:
+  - id: open
+    use: open-page
+    with: { page: demo }
+  - id: filtered
+    use: set-filter
+    with: { value: alp }
+  - id: rows
+    use: read-list
+    with: { }
+assert:
+  - type: count-equals
+    step: filtered
+    expect: 1
+    desc: 过滤后只剩 1 项
+  - type: set-equals
+    step: rows
+    expect: [alpha]
+    desc: 集合与预期完全一致
