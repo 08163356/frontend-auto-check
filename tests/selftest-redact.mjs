@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'runtime', 'results', 'workspaces', 'baseline'])
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'runtime', 'results', 'workspaces', 'baseline', 'assets'])
 const TEXT_EXT = /\.(mjs|js|json|yaml|yml|md|txt|ps1|bat|sh|gitignore|env)$/i
 
 const PATTERNS = [
@@ -37,8 +37,10 @@ const files = walk(KIT)
 const hits = []
 for (const f of files) {
   // The redaction policy document itself legitimately describes forbidden patterns.
+  // Internal-only reports contain intranet addresses and screenshots; they are
+  // gitignored and never enter the public repository, so the gate skips them.
   const rel = path.relative(KIT, f).replaceAll('\\', '/')
-  if (rel === 'docs/06-脱敏清单.md' || rel.startsWith('tests/selftest-redact')) continue
+  if (rel === 'docs/06-脱敏清单.md' || rel.startsWith('tests/selftest-redact') || rel.startsWith('articles/internal-')) continue
   const text = fs.readFileSync(f, 'utf8')
   for (const [label, re] of PATTERNS) {
     re.lastIndex = 0

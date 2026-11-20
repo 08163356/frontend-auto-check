@@ -13,3 +13,7 @@ project.local.yaml
 .env
 *.token
 config/secrets.*
+
+# 对内汇报文档与真实截图含内网信息，绝不进公开仓库
+articles/internal-ai-selfloop.*
+articles/assets/
