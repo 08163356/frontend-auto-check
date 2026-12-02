@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="AI前端需求的自闭环MCP：把需求文档变成可点开的验收结论。对外发布版，全文脱敏。">
+<title>AI前端需求的自闭环MCP | frontend-auto-check</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg:#f5f8f6; --surface:#ffffff; --surface-2:#eef4f0;
+  --ink:#15241e; --ink-2:#4a5f56; --line:#d7e2dc;
+  --brand:#0f766e; --brand-soft:#d9f2ec; --on-brand:#ffffff;
+  --ok:#137a52; --bad:#b23b2b; --warn:#8a6212;
+  --code-bg:#101d19; --code-ink:#e6f2ec; --accent:#0f766e;
+  --radius:14px; --shadow:0 1px 2px rgb(0 0 0 / .05), 0 8px 24px rgb(0 0 0 / .05);
+  scrollbar-color: light-dark(#94a8a0, #4a6055) light-dark(#eef4f0, #131e1a);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0c1411; --surface:#131e1a; --surface-2:#1a2822;
+    --ink:#e8f2ed; --ink-2:#a8bcb2; --line:#2b3d34;
+    --brand:#5eead4; --brand-soft:#14352f; --on-brand:#06221c;
+    --ok:#6ee7a8; --bad:#ff9b8a; --warn:#f5cf6b; --accent:#5eead4;
+    --shadow:0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
+  }
+}
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg:light-dark(#f5f8f6,#0c1411); --surface:light-dark(#ffffff,#131e1a);
+    --surface-2:light-dark(#eef4f0,#1a2822); --ink:light-dark(#15241e,#e8f2ed);
+    --ink-2:light-dark(#4a5f56,#a8bcb2); --line:light-dark(#d7e2dc,#2b3d34);
+    --brand:light-dark(#0f766e,#5eead4); --brand-soft:light-dark(#d9f2ec,#14352f);
+    --on-brand:light-dark(#ffffff,#06221c); --ok:light-dark(#137a52,#6ee7a8);
+    --bad:light-dark(#b23b2b,#ff9b8a); --warn:light-dark(#8a6212,#f5cf6b);
+    --accent:light-dark(#0f766e,#5eead4);
+  }
+}
+html { accent-color: var(--accent); scroll-behavior: smooth; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-size:clamp(1rem,.95rem + .25vw,1.125rem); line-height:1.75; }
+h1,h2,h3 { line-height:1.3; letter-spacing:-.01em; }
+h1 { font-size:clamp(2rem,1.1rem + 3.4vw,3.35rem); margin:0 0 .6rem; }
+h2 { font-size:clamp(1.45rem,1rem + 1.5vw,2rem); margin:0 0 1rem; }
+h3 { font-size:clamp(1.12rem,.95rem + .7vw,1.35rem); margin:0 0 .6rem; }
+p { margin:0 0 1rem; }
+a { color:var(--brand); text-underline-offset:3px; }
+a:hover { text-decoration-thickness:2px; }
+:where(a:any-link,button,summary):focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+.skip-link { position:fixed; inset-block-start:8px; inset-inline-start:8px; z-index:50; padding:.6rem 1rem; background:var(--brand); color:var(--on-brand); border-radius:10px; }
+.skip-link:not(:focus) { clip-path:inset(50%); inline-size:1px; block-size:1px; overflow:hidden; }
+.shell { display:grid; grid-template-columns:minmax(210px,250px) minmax(0,1fr); grid-template-areas:"toc main"; gap:clamp(1rem,1rem + 2vw,3rem); max-inline-size:1240px; margin-inline:auto; padding-inline:clamp(1rem,.5rem + 2vw,2.5rem); }
+main { grid-area:main; min-inline-size:0; padding-block:2rem 5rem; }
+main > section { scroll-margin-block-start:1.5rem; margin-block-end:clamp(2.5rem,2rem + 2vw,4rem); }
+main > section:focus { outline:none; }
+.hero { background:linear-gradient(150deg,var(--brand-soft),var(--bg) 62%); border-block-end:1px solid var(--line); }
+.hero-inner { max-inline-size:1240px; margin-inline:auto; padding:clamp(2rem,1.5rem + 3vw,4rem) clamp(1rem,.5rem + 2vw,2.5rem) 2rem; }
+.kicker { display:inline-flex; align-items:center; gap:.5rem; font-size:.8rem; font-weight:700; letter-spacing:.08em; color:var(--brand); background:var(--surface); border:1px solid var(--line); padding:.35rem .75rem; border-radius:999px; }
+.lede { font-size:clamp(1.05rem,.95rem + .6vw,1.3rem); color:var(--ink-2); max-inline-size:72ch; }
+.hero-meta { display:flex; flex-wrap:wrap; gap:.6rem; margin-block:1.2rem 0; font-size:.9rem; color:var(--ink-2); }
+.hero-meta span { background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.3rem .8rem; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.75rem; margin-block:1.6rem 0; }
+.stat { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:1rem 1.1rem; box-shadow:var(--shadow); }
+.stat b { display:block; font-size:clamp(1.4rem,1rem + 1.4vw,2rem); color:var(--brand); line-height:1.2; }
+.stat small { color:var(--ink-2); }
+.toc-wrap { grid-area:toc; align-self:start; position:sticky; inset-block-start:1rem; margin-block-start:2rem; }
+.toc-wrap > summary { display:none; }
+.toc { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:1rem .9rem; max-block-size:calc(100dvh - 2rem); overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; box-shadow:var(--shadow); }
+.toc-title { font-size:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-2); margin:0 0 .6rem; }
+.toc ol { list-style:none; margin:0; padding:0; scroll-target-group:auto; }
+.toc a { display:block; padding:.32rem .6rem; border-inline-start:3px solid transparent; border-radius:6px; color:var(--ink-2); text-decoration:none; font-size:.9rem; min-block-size:24px; }
+.toc a:hover { color:var(--ink); background:var(--surface-2); }
+.toc a:is(:target-current,.target-current) { color:var(--brand); border-inline-start-color:var(--brand); background:var(--brand-soft); font-weight:700; }
+.toc a[aria-current="true"]::before { content:"▸ "; }
+.print-btn { margin-block-start:.75rem; inline-size:100%; min-block-size:36px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); color:var(--ink); cursor:pointer; font:inherit; font-size:.9rem; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:clamp(1rem,.8rem + .8vw,1.6rem); box-shadow:var(--shadow); }
+.card + .card { margin-block-start:1rem; }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+.callout { border-inline-start:4px solid var(--brand); background:var(--brand-soft); padding:1rem 1.2rem; border-radius:0 var(--radius) var(--radius) 0; margin-block:1.2rem; }
+.callout.warn { border-inline-start-color:var(--warn); }
+.note { color:var(--ink-2); font-size:.93rem; }
+.badge-ok,.badge-bad,.badge-warn { display:inline-flex; align-items:center; gap:.35rem; font-weight:700; padding:.15rem .6rem; border-radius:999px; border:1px solid currentColor; font-size:.85rem; }
+.badge-ok { color:var(--ok); } .badge-bad { color:var(--bad); } .badge-warn { color:var(--warn); }
+ul.clean, ol.clean { padding-inline-start:1.3rem; }
+ul.clean li, ol.clean li { margin-block-end:.45rem; }
+code { font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace; font-size:.9em; background:var(--surface-2); padding:.12em .35em; border-radius:5px; }
+pre, code { color-scheme:dark; accent-color:var(--accent); }
+pre { background:var(--code-bg); color:var(--code-ink); padding:1rem 1.1rem; border-radius:var(--radius); overflow:auto; max-inline-size:100%; line-height:1.6; }
+pre code { background:none; padding:0; font-size:.88rem; }
+pre:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+figure { margin:1.5rem 0; }
+figure svg { display:block; inline-size:100%; block-size:auto; aspect-ratio:16 / 8; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+figure svg.tall { aspect-ratio:16 / 10; }
+figcaption { font-size:.9rem; color:var(--ink-2); margin-block-start:.55rem; text-align:center; }
+.diagram .box { fill:var(--surface-2); stroke:var(--line); stroke-width:1.5; }
+.diagram .box-strong { fill:var(--brand-soft); stroke:var(--brand); stroke-width:2; }
+.diagram .box-accent { fill:var(--surface); stroke:var(--brand); stroke-width:2; stroke-dasharray:5 4; }
+.diagram text { fill:var(--ink); font-family:inherit; font-size:13px; }
+.diagram text.small { fill:var(--ink-2); font-size:11px; }
+.diagram text.strong { fill:var(--brand); font-weight:700; }
+.diagram .arrow { stroke:var(--brand); stroke-width:2; fill:none; marker-end:url(#arrowhead); }
+.diagram .dash { stroke:var(--ink-2); stroke-width:1.6; fill:none; stroke-dasharray:5 4; marker-end:url(#arrowhead-muted); }
+.table-wrapper { overflow:auto; max-inline-size:100%; max-block-size:min(560px,80dvh); container-type:inline-size; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+.table-wrapper:focus-visible { outline:3px solid var(--brand); outline-offset:3px; }
+table { border-collapse:separate; border-spacing:0; inline-size:100%; font-size:.94rem; }
+caption { text-align:start; padding:.8rem 1rem; font-weight:700; color:var(--ink); background:var(--surface-2); }
+th, td { text-align:start; padding:.6rem .85rem; border-block-end:1px solid var(--line); vertical-align:top; }
+thead { position:sticky; inset-block-start:0; z-index:1; }
+thead th { background:var(--surface-2); color:var(--ink); font-weight:700; }
+tbody th { position:sticky; inset-inline-start:0; background:var(--surface); font-weight:600; }
+tbody tr:last-child > * { border-block-end:0; }
+@container (width < 640px) {
+  table, thead, tbody, tr, th, td { display:block; }
+  thead { display:none; }
+  tbody tr { margin-block-end:.9rem; border:1px solid var(--line); border-radius:10px; padding:.4rem; }
+  tbody th { position:sticky; inset-block-start:0; z-index:2; background:var(--surface-2); border-block-end:1px solid var(--line); }
+  tbody td { border-block-end:0; padding:.3rem .6rem; }
+  tbody td::before { content:attr(data-label) ": "; font-weight:700; color:var(--ink-2); }
+}
+details.fold { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:.2rem 1rem; }
+details.fold > summary { cursor:pointer; padding:.8rem .2rem; font-weight:700; min-block-size:24px; }
+details.fold > summary::marker { color:var(--brand); }
+details.fold[open] > summary { border-block-end:1px solid var(--line); }
+details.fold > div { padding-block:.8rem; }
+footer { border-block-start:1px solid var(--line); background:var(--surface); }
+.footer-inner { max-inline-size:1240px; margin-inline:auto; padding:1.6rem clamp(1rem,.5rem + 2vw,2.5rem); color:var(--ink-2); font-size:.9rem; }
+.read-progress { position:fixed; inset-block-start:0; inset-inline-start:0; inline-size:100%; block-size:3px; z-index:40; display:none; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .read-progress { display:block; }
+    .read-progress::after { content:""; display:block; block-size:100%; inline-size:100%; background:var(--brand); transform-origin:0 50%; transform:scaleX(0); animation:grow linear both; animation-timeline:scroll(root block); }
+    @keyframes grow { to { transform:scaleX(1); } }
+  }
+}
+@media (max-width: 900px) {
+  .shell { grid-template-columns:minmax(0,1fr); grid-template-areas:"toc" "main"; gap:.5rem; }
+  .toc-wrap { position:static; margin-block:1.2rem 0; }
+  .toc-wrap > summary { display:block; cursor:pointer; padding:.7rem 1rem; background:var(--surface); border:1px solid var(--line); border-radius:10px; font-weight:700; min-block-size:44px; }
+  .toc-wrap > summary::before { content:"▾ "; color:var(--brand); }
+  .toc-wrap:not([open]) > summary::before { content:"▸ "; }
+  .toc { max-block-size:none; margin-block-start:.5rem; }
+  main { padding-block-start:1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+@media (forced-colors: active) {
+  .card,.stat,.toc,.table-wrapper,figure svg,.badge-ok,.badge-bad,.badge-warn { border:1px solid CanvasText; }
+  .callout { border-inline-start:4px solid CanvasText; }
+  .toc a:is(:target-current,.target-current) { outline:2px solid Highlight; }
+}
+@media print {
+  .toc-wrap,.skip-link,.print-btn,.read-progress { display:none !important; }
+  .shell { display:block; max-inline-size:none; padding:0; }
+  main { padding:0; }
+  .card,.stat,figure svg,.table-wrapper { box-shadow:none; break-inside:avoid; }
+  .table-wrapper { max-block-size:none; overflow:visible; }
+  details.fold > div { display:block !important; }
+  a[href^="http"]::after { content:" (" attr(href) ")"; font-size:.8em; color:var(--ink-2); }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<div class="read-progress" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="kicker">对外发布版 · 全文脱敏</span>
+    <h1>AI前端需求的自闭环MCP</h1>
+    <p class="lede">把一份前端需求文档交给 AI，AI 通过 MCP 自动拆验收点、生成用例、在隔离沙箱里执行，最后逐条返回「满足 / 不满足 / 待确认」和能直接定位到用例的报告网址。人只需要点开网址判断是否符合预期。</p>
+    <div class="hero-meta"><span>项目：frontend-auto-check</span><span>MIT</span><span>Node.js ≥ 20</span><span>零第三方依赖</span><span>IDE 里接 MCP 即用</span></div>
+    <div class="stats" aria-label="关键数字">
+      <div class="stat"><b>9</b><small>完整链路步骤</small></div>
+      <div class="stat"><b>22</b><small>MCP 工具</small></div>
+      <div class="stat"><b>14</b><small>通用核心模块</small></div>
+      <div class="stat"><b>2</b><small>运行方式</small></div>
+      <div class="stat"><b>3</b><small>验收结论状态</small></div>
+      <div class="stat"><b>0</b><small>脱敏扫描命中</small></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <details class="toc-wrap" open>
+    <summary>文章目录</summary>
+    <nav class="toc" aria-label="文章目录">
+      <p class="toc-title">目录</p>
+      <ol>
+        <li><a href="#overview">总览 · 一页看懂</a></li>
+        <li><a href="#why">一 · 为什么做</a></li>
+        <li><a href="#capabilities">二 · 核心能力</a></li>
+        <li><a href="#architecture">三 · 架构与通用化</a></li>
+        <li><a href="#modes">四 · 两套运行方式</a></li>
+        <li><a href="#evidence">五 · 报告示意（脱敏）</a></li>
+        <li><a href="#validation">六 · 验证数据</a></li>
+        <li><a href="#scope">七 · 明确不做与边界</a></li>
+        <li><a href="#quickstart">八 · 上手与项目信息</a></li>
+      </ol>
+      <button class="print-btn" type="button" id="printBtn">打印 / 导出 PDF</button>
+    </nav>
+  </details>
+
+  <main id="content" tabindex="-1">
+
+    <section id="overview" tabindex="-1" aria-labelledby="overview-h">
+      <h2 id="overview-h">总览 · 一页看懂</h2>
+      <p><strong>它到底是什么</strong>：一套以 MCP 为入口的自动化验收工具。任何支持 MCP 的 IDE / AI 客户端接上它，就能把「需求文档」变成「可点开的验收结论」；不要求人在本地 clone 用例仓库、不要求人工写测试点、不要求人工整理报告。</p>
+
+      <figure>
+        <svg class="diagram" viewBox="0 0 960 480" role="img" aria-labelledby="ov-t ov-d">
+          <title id="ov-t">能力全景：从需求文档到验收结论</title>
+          <desc id="ov-d">需求文档或 Bug 描述交给 IDE 里的 AI，AI 通过 MCP 调用执行代理；执行代理管理个人沙箱与用例执行器，执行器经 adapter 与被测页面交互，产出报告与逐条验收网址；跑通的用例入库，确认后参与主线。</desc>
+          <defs>
+            <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="var(--brand)"/></marker>
+            <marker id="arrowhead-muted" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 z" fill="var(--ink-2)"/></marker>
+          </defs>
+          <rect class="box-strong" x="30" y="40" width="180" height="70" rx="12"/>
+          <text class="strong" x="120" y="70" text-anchor="middle">需求文档 / Bug 描述</text>
+          <text class="small" x="120" y="90" text-anchor="middle">人提出，点开网址判断</text>
+          <rect class="box" x="270" y="40" width="170" height="70" rx="12"/>
+          <text x="355" y="70" text-anchor="middle">IDE 里的 AI</text>
+          <text class="small" x="355" y="90" text-anchor="middle">接入 MCP</text>
+          <rect class="box-strong" x="500" y="40" width="190" height="70" rx="12"/>
+          <text class="strong" x="595" y="70" text-anchor="middle">执行代理</text>
+          <text class="small" x="595" y="90" text-anchor="middle">串行调度 / 唯一控制面</text>
+          <rect class="box" x="750" y="40" width="180" height="70" rx="12"/>
+          <text x="840" y="70" text-anchor="middle">个人沙箱</text>
+          <text class="small" x="840" y="90" text-anchor="middle">按 人/会话 隔离</text>
+          <path class="arrow" d="M210 75 H268"/><path class="arrow" d="M440 75 H498"/><path class="arrow" d="M690 75 H748"/>
+          <rect class="box" x="500" y="180" width="190" height="80" rx="12"/>
+          <text x="595" y="212" text-anchor="middle">用例执行器</text>
+          <text class="small" x="595" y="234" text-anchor="middle">主线 + 叠加层 / 拓扑排序</text>
+          <rect class="box-accent" x="270" y="180" width="190" height="80" rx="12"/>
+          <text class="strong" x="365" y="212" text-anchor="middle">adapter（业务边界）</text>
+          <text class="small" x="365" y="234" text-anchor="middle">原语 / 断言 / 真实文案</text>
+          <rect class="box" x="750" y="180" width="180" height="80" rx="12"/>
+          <text x="840" y="212" text-anchor="middle">跑通入库 contrib</text>
+          <text class="small" x="840" y="234" text-anchor="middle">只存 passed</text>
+          <path class="arrow" d="M595 110 V178"/><path class="arrow" d="M500 220 H462"/>
+          <path class="dash" d="M840 110 V178"/><path class="dash" d="M750 220 H692"/>
+          <rect class="box-strong" x="270" y="330" width="420" height="80" rx="12"/>
+          <text class="strong" x="480" y="362" text-anchor="middle">报告 + 逐条验收结论</text>
+          <text class="small" x="480" y="384" text-anchor="middle">满足 / 不满足 / 待确认 · 锚点网址</text>
+          <path class="arrow" d="M595 260 V328"/>
+          <path class="dash" d="M270 370 C150 370 100 300 100 112"/>
+          <text class="small" x="120" y="300">网址回到人</text>
+        </svg>
+        <figcaption>图 1 · 能力全景：入口在 IDE，核心是 MCP → 执行代理 → 执行器 → 报告。</figcaption>
+      </figure>
+
+      <div class="grid-2">
+        <div class="card"><h3>主链路：需求自闭环</h3><p class="note">文档 → AC-1…n → 用例 → 沙箱执行 → 逐条结论 + 锚点网址。</p></div>
+        <div class="card"><h3>相邻工作流：缺陷验证</h3><p class="note">Bug 描述 + 表格步骤 → IDE 里 AI 改业务代码 → 用本项目跑出测试报告。<strong>不是 MCP 自动改代码</strong>。</p></div>
+      </div>
+      <div class="callout"><strong>一句话价值</strong>：人提需求，AI 出证据，人做判断。两条链路的边界在 <a href="#capabilities">§2.3</a> 如实说明。</div>
+    </section>
+
+    <section id="why" tabindex="-1" aria-labelledby="why-h">
+      <h2 id="why-h">一 · 为什么做：传统自测断在哪</h2>
+      <div class="grid-2">
+        <div class="card"><h3>断点 1 · 需求 → 用例</h3><p class="note">人要自己写测试点；AI 自由发挥会臆造按钮文案、菜单层级、枚举值。</p></div>
+        <div class="card"><h3>断点 2 · 用例 → 执行</h3><p class="note">要 clone 用例仓库、配环境、装浏览器，别人很难复用。</p></div>
+        <div class="card"><h3>断点 3 · 执行 → 结论</h3><p class="note">结果散在日志和截图里，没有「哪条需求满足、哪条不满足」的逐条结论。</p></div>
+        <div class="card"><h3>断点 4 · 用例 → 复用</h3><p class="note">跑完就丢，别人写同一功能时从零开始。</p></div>
+      </div>
+      <p>最危险的是 <strong>假通过</strong>：断言「某元素不存在」，但页面还没渲染完 —— 「还没渲染」被当成「不渲染」。所以每一步都配了闸门：信息不全返回 <code>missing</code> 去问人；文案与选择器必须先 <code>probe</code>；草稿必须过 <code>case_selfcheck</code>；结论里 <code>failed</code> 一律原样上报。</p>
+    </section>
+
+    <section id="capabilities" tabindex="-1" aria-labelledby="cap-h">
+      <h2 id="cap-h">二 · 核心能力</h2>
+
+      <h3 id="ide">2.1 主场景：在 IDE 里接入 MCP</h3>
+      <p>这套能力的<strong>使用场景就在开发者自己的 IDE 里</strong>（Cursor、WorkBuddy 或其他支持 MCP 的客户端），把 MCP 接上即可。</p>
+      <figure>
+        <figcaption id="ide-code-cap">代码 1 · stdio 接入（本地零依赖）</figcaption>
+        <pre role="region" aria-labelledby="ide-code-cap" tabindex="0"><code>{
+  "mcpServers": {
+    "auto-check": {
+      "command": "node",
+      "args": ["&lt;套件路径&gt;/mcp/server.mjs"]
+    }
+  }
+}</code></pre>
+      </figure>
+      <div class="callout warn"><strong>为什么不做成智能体 / 独立对话形态</strong>：早期调研过把入口放到独立智能体或聊天窗口，但这些地方毕竟不是工作环境 —— 代码、分支、需求文档的上下文不容易读到，AI 拿不到完整上下文就容易臆造。最终选择让能力长在 IDE 里，配置一次 MCP 就能用，上下文天然完整。</div>
+
+      <h3 id="pipeline">2.2 需求自闭环：九步</h3>
+      <figure>
+        <svg class="diagram tall" viewBox="0 0 960 600" role="img" aria-labelledby="pl-t pl-d">
+          <title id="pl-t">需求自闭环九步链路</title>
+          <desc id="pl-d">依次为：拆验收点、生成骨架、真实探测、草稿自检、推入沙箱、执行、轮询、逐条验收、只保存跑通的用例。</desc>
+          <rect class="box-strong" x="40" y="24" width="270" height="52" rx="10"/><text x="56" y="56">1 · feature_intake → AC-1…n</text>
+          <rect class="box" x="350" y="24" width="270" height="52" rx="10"/><text x="366" y="56">2 · case_scaffold → 骨架</text>
+          <rect class="box" x="660" y="24" width="270" height="52" rx="10"/><text x="676" y="56">3 · probe → 真实现场</text>
+          <rect class="box" x="660" y="204" width="270" height="52" rx="10"/><text x="676" y="236">4 · case_selfcheck → 拦截</text>
+          <rect class="box" x="350" y="204" width="270" height="52" rx="10"/><text x="366" y="236">5 · workspace_push → 沙箱</text>
+          <rect class="box" x="40" y="204" width="270" height="52" rx="10"/><text x="56" y="236">6 · go → 执行</text>
+          <rect class="box" x="40" y="384" width="270" height="52" rx="10"/><text x="56" y="416">7 · progress → 等完成</text>
+          <rect class="box-strong" x="350" y="384" width="270" height="52" rx="10"/><text class="strong" x="366" y="416">8 · acceptance → 三态网址</text>
+          <rect class="box" x="660" y="384" width="270" height="52" rx="10"/><text x="676" y="416">9 · contrib → 只存 passed</text>
+          <path class="arrow" d="M310 50 H348"/><path class="arrow" d="M620 50 H658"/>
+          <path class="arrow" d="M795 76 V202"/><path class="dash" d="M660 230 H622"/>
+          <path class="arrow" d="M350 230 H312"/><path class="arrow" d="M175 256 V382"/>
+          <path class="arrow" d="M310 410 H348"/><path class="arrow" d="M620 410 H658"/>
+          <text class="small" x="40" y="500">闸门：missing 问人 · 先探测再写 · TODO 报错 · 断言失败不修 · 只存跑通的 · 加入主线要问人</text>
+          <text class="small" x="40" y="530">产出：每条 AC 的状态 + 一句话原因 + 能定位到用例的报告网址</text>
+        </svg>
+        <figcaption>图 2 · 九步链路（按序号蛇形阅读）。每一步的防呆见下表。</figcaption>
+      </figure>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-pipe-cap">
+        <table>
+          <caption id="t-pipe-cap">表 1 · 九步的输入、产出与防呆</caption>
+          <thead><tr><th scope="col">步</th><th scope="col">工具</th><th scope="col">产出</th><th scope="col">防呆</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1</th><td data-label="工具"><code>feature_intake</code></td><td data-label="产出"><code>acceptance[]</code>、<code>missing[]</code></td><td data-label="防呆">信息不全去问人，不许编</td></tr>
+            <tr><th scope="row">2</th><td data-label="工具"><code>case_scaffold</code></td><td data-label="产出">YAML 骨架</td><td data-label="防呆">写操作默认 <code>automation: hold</code></td></tr>
+            <tr><th scope="row">3</th><td data-label="工具"><code>probe</code></td><td data-label="产出">结构化现场</td><td data-label="防呆">一次只允许一个探测</td></tr>
+            <tr><th scope="row">4</th><td data-label="工具"><code>case_selfcheck</code></td><td data-label="产出"><code>findings[]</code></td><td data-label="防呆">TODO、未注册原语、缺模块/覆盖 → 报错</td></tr>
+            <tr><th scope="row">5</th><td data-label="工具"><code>workspace_push</code></td><td data-label="产出">沙箱目录</td><td data-label="防呆">白名单、大小与数量上限</td></tr>
+            <tr><th scope="row">6</th><td data-label="工具"><code>go</code></td><td data-label="产出"><code>runId</code>、报告网址</td><td data-label="防呆">占用时返回带 ETA 的 <code>busy</code></td></tr>
+            <tr><th scope="row">7</th><td data-label="工具"><code>progress</code></td><td data-label="产出"><code>finished / running</code></td><td data-label="防呆">单次请求失败不算结束</td></tr>
+            <tr><th scope="row">8</th><td data-label="工具"><code>acceptance</code></td><td data-label="产出">三态 + 原因 + 网址</td><td data-label="防呆">断言不成立报「不满足」</td></tr>
+            <tr><th scope="row">9</th><td data-label="工具">自动入库</td><td data-label="产出">入库项 + 推送状态</td><td data-label="防呆"><strong>只收 passed</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="adjacent">2.3 相邻工作流：Bug + 表格步骤 → 改完自己出报告</h3>
+      <figure>
+        <svg class="diagram" viewBox="0 0 960 400" role="img" aria-labelledby="ad-t ad-d">
+          <title id="ad-t">缺陷修复与验证的相邻工作流</title>
+          <desc id="ad-d">人把 Bug 与表格化复现步骤交给 IDE 里的 AI 修改业务代码，改完用本项目生成或补充用例并跑验收，产出测试报告与截图，由人确认修复是否成立。MCP 自身不自动修改业务代码。</desc>
+          <rect class="box-strong" x="30" y="150" width="190" height="80" rx="12"/>
+          <text class="strong" x="125" y="182" text-anchor="middle">Bug 描述</text>
+          <text class="small" x="125" y="206" text-anchor="middle">+ 表格化复现步骤</text>
+          <rect class="box-accent" x="270" y="150" width="190" height="80" rx="12"/>
+          <text class="strong" x="365" y="182" text-anchor="middle">IDE 里的 AI</text>
+          <text class="small" x="365" y="206" text-anchor="middle">修改业务代码</text>
+          <rect class="box" x="510" y="150" width="190" height="80" rx="12"/>
+          <text x="605" y="182" text-anchor="middle">本项目 MCP</text>
+          <text class="small" x="605" y="206" text-anchor="middle">生成用例 · 执行验收</text>
+          <rect class="box-strong" x="750" y="150" width="180" height="80" rx="12"/>
+          <text class="strong" x="840" y="182" text-anchor="middle">测试报告</text>
+          <text class="small" x="840" y="206" text-anchor="middle">+ 截图 · 人确认</text>
+          <path class="arrow" d="M220 190 H268"/><path class="arrow" d="M460 190 H508"/><path class="arrow" d="M700 190 H748"/>
+          <rect class="box" x="270" y="290" width="430" height="64" rx="12"/>
+          <text x="485" y="320" text-anchor="middle">MCP 红线：只出报告，不自动改业务代码</text>
+          <text class="small" x="485" y="340" text-anchor="middle">断言不成立一律报「不满足」交给人</text>
+          <path class="dash" d="M605 230 V288"/>
+        </svg>
+        <figcaption>图 3 · 这不是 MCP 的第二个已实现功能，而是「IDE 改代码 + 本项目验证出报告」的组合工作流。</figcaption>
+      </figure>
+      <p>人把 Bug 的复现步骤写成表格（页面 / 操作 / 预期 / 实际），交给 IDE 里的 AI；AI 在业务代码里改，改完用本项目的 MCP 跑一轮验收，产出测试报告与截图。<strong>MCP 本身不自动改业务代码</strong>：红线是「只出报告，不改用例让它变过」，断言不成立一律报「不满足」；自动修正只限 AI 自己在沙箱里生成的用例草稿，且最多 3 轮。</p>
+      <div class="callout">真实案例（脱敏）：某前端页面的历史记录「查看变更」弹窗曾出现「标题在、正文却是错误提示」。按表格步骤修复后跑验收，第一轮仍判失败、第二轮才通过（2/2），报告与截图留档。<strong>没有录屏 / 视频文件</strong>，因此用「报告 + 截图 + 结构示意」代替并在此注明。</div>
+
+      <h3 id="governance">2.4 沙箱、模块与作者、用例沉淀</h3>
+      <div class="grid-2">
+        <div class="card"><h3>沙箱只叠加不复制</h3><p class="note">按 <code>&lt;user&gt;/&lt;session&gt;</code> 隔离，用例按 id 覆盖或新增；主线始终一份；沙箱轮不写漂移基线，72 小时过期。</p></div>
+        <div class="card"><h3>模块与作者</h3><p class="note">用例写 <code>module</code> / <code>author</code> / <code>contributors</code> / <code>covers</code>；<code>modules</code> 查有哪些模块、谁开发过；<code>go(module)</code> 按模块跑。</p></div>
+        <div class="card"><h3>中文轮次名</h3><p class="note"><code>&lt;模块&gt;-YYYYMMDD-HHMM</code>；写进被测系统数据的标记另用纯 ASCII <code>anchorId</code>，不污染业务数据。</p></div>
+        <div class="card"><h3>只存跑通 + 两步确认</h3><p class="note">只把 <code>passed</code> 用例存进 contrib；<code>contrib_promote</code> 先返回问题问用户，明确同意后才作为叠加层参与主线，不复制进 <code>cases/</code>。</p></div>
+      </div>
+
+      <h3 id="discipline">2.5 让结论可信的纪律</h3>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-disc-cap">
+        <table>
+          <caption id="t-disc-cap">表 2 · 六条纪律</caption>
+          <thead><tr><th scope="col">纪律</th><th scope="col">做法</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">不许猜</th><td data-label="做法">产品文案归 adapter 的 <code>knownEnums()</code>，信息不足返回 <code>missing</code></td></tr>
+            <tr><th scope="row">不许假通过</th><td data-label="做法">断言「不存在」前必须等就绪；未注册原语 / TODO 直接报错</td></tr>
+            <tr><th scope="row">不许改断言</th><td data-label="做法"><code>failed</code> 即产品问题，一律原样上报</td></tr>
+            <tr><th scope="row">不许自动混入</th><td data-label="做法">别人的用例加入主线必须人确认</td></tr>
+            <tr><th scope="row">不许污染业务数据</th><td data-label="做法">报告目录用中文轮次名，写进系统的锚点用纯 ASCII</td></tr>
+            <tr><th scope="row">忙时不排队</th><td data-label="做法">返回谁在跑、已多久、进度、预计还要几分钟、建议几点再来</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="architecture" tabindex="-1" aria-labelledby="arch-h">
+      <h2 id="arch-h">三 · 架构与通用化</h2>
+      <figure>
+        <svg class="diagram" viewBox="0 0 960 400" role="img" aria-labelledby="ar-t ar-d">
+          <title id="ar-t">通用核心与项目方三样输入</title>
+          <desc id="ar-d">项目方只需提供 project.yaml、adapter.mjs 和自己的用例，三者输入通用核心，核心产出报告与验收网址；业务信息不进入核心。</desc>
+          <rect class="box-strong" x="40" y="50" width="250" height="70" rx="12"/><text class="strong" x="165" y="82" text-anchor="middle">project.yaml</text><text class="small" x="165" y="104" text-anchor="middle">地址 / 规则 / 上限</text>
+          <rect class="box-accent" x="40" y="160" width="250" height="70" rx="12"/><text class="strong" x="165" y="192" text-anchor="middle">adapter.mjs</text><text class="small" x="165" y="214" text-anchor="middle">原语 / 断言 / 枚举</text>
+          <rect class="box-strong" x="40" y="270" width="250" height="70" rx="12"/><text class="strong" x="165" y="302" text-anchor="middle">cases/**.yaml</text><text class="small" x="165" y="324" text-anchor="middle">module / author / covers</text>
+          <rect class="box" x="400" y="120" width="220" height="140" rx="14"/><text class="strong" x="510" y="180" text-anchor="middle">通用核心</text><text class="small" x="510" y="206" text-anchor="middle">core/ + mcp/</text>
+          <rect class="box-strong" x="700" y="140" width="220" height="100" rx="14"/><text class="strong" x="810" y="182" text-anchor="middle">报告</text><text class="small" x="810" y="208" text-anchor="middle">逐条验收网址</text>
+          <path class="arrow" d="M290 85 C340 85 350 150 398 165"/><path class="arrow" d="M290 195 H398"/><path class="arrow" d="M290 305 C340 305 350 240 398 220"/><path class="arrow" d="M620 190 H698"/>
+        </svg>
+        <figcaption>图 4 · 新项目只写三样东西，核心零改动；<code>init</code> 可直接生成骨架。</figcaption>
+      </figure>
+      <figure>
+        <figcaption id="init-code-cap">代码 2 · 生成新项目骨架</figcaption>
+        <pre role="region" aria-labelledby="init-code-cap" tabindex="0"><code>node bin/init.mjs --out ../my-app-check --name my-app --suite 回归测试 --adapter playwright
+node bin/init.mjs --out ../standalone --copy-core   # 完全独立，不依赖套件目录</code></pre>
+      </figure>
+    </section>
+
+    <section id="modes" tabindex="-1" aria-labelledby="modes-h">
+      <h2 id="modes-h">四 · 两套运行方式</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-modes-cap">
+        <table>
+          <caption id="t-modes-cap">表 3 · 本地零依赖与独立部署</caption>
+          <thead><tr><th scope="col">维度</th><th scope="col">本地零依赖</th><th scope="col">独立部署</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">需要服务器</th><td data-label="本地零依赖"><strong>不需要</strong></td><td data-label="独立部署">需要一台执行机</td></tr>
+            <tr><th scope="row">需要浏览器</th><td data-label="本地零依赖">不需要（纯内存 adapter）</td><td data-label="独立部署">需要（真实 adapter）</td></tr>
+            <tr><th scope="row">入口</th><td data-label="本地零依赖"><code>bin/local.mjs</code> / stdio MCP</td><td data-label="独立部署"><code>bin/serve.mjs</code> + MCP HTTP</td></tr>
+            <tr><th scope="row">报告</th><td data-label="本地零依赖">本地 <code>report.html</code></td><td data-label="独立部署">报告服务提供网址</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">两条路径共用同一套核心与工具注册表，自测同时验证两者生成的结论字段与报告锚点一致，因此 <strong>「本地能跑通」基本等价于「部署后能跑通」</strong>。</div>
+    </section>
+
+    <section id="evidence" tabindex="-1" aria-labelledby="ev-h">
+      <h2 id="ev-h">五 · 报告示意（脱敏）</h2>
+      <p>对外版本不放真实截图、内网地址和产品信息。下面是一份<strong>结构相同、内容已脱敏</strong>的报告示意。</p>
+      <div class="card">
+        <span class="badge-ok">✓ 冒烟通过</span> <strong>2/2，通过率 100%</strong>
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-ev-cap">
+          <table>
+            <caption id="t-ev-cap">表 4 · 脱敏后的用例结果</caption>
+            <thead><tr><th scope="col">用例</th><th scope="col">层级</th><th scope="col">结果</th><th scope="col">耗时</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>l0-site-up</code> 站点可打开并落到列表页</th><td data-label="层级">L0 / p0</td><td data-label="结果">passed</td><td data-label="耗时">5.8s</td></tr>
+              <tr><th scope="row"><code>l1-detail-dialog</code> 展开行后查看变更，差异弹窗有正文</th><td data-label="层级">L1 / p1</td><td data-label="结果">passed</td><td data-label="耗时">22.0s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><code>failed / blocked / agent_failed</code> 均为 0。上一轮弹窗「标题在、正文却是错误提示」被判失败，修复后本轮才通过 —— 这正是「结论可信、不为通过而改断言」的实证。</p>
+      </div>
+      <figure>
+        <figcaption id="acc-code-cap">代码 3 · 三种验收状态的输出示意</figcaption>
+        <pre role="region" aria-labelledby="acc-code-cap" tabindex="0"><code>[满足]   AC-1  all 1 covering case(s) passed
+         &lt;report-base&gt;/&lt;模块&gt;-20261116-0936/report.html#case-l0-site-up
+[不满足] AC-6  detail assertion did not hold: expect 100, actual 4
+         &lt;report-base&gt;/&lt;模块&gt;-20261116-0936/report.html#case-l1-detail-dialog
+[待确认] AC-4  no case covers this criterion
+         &lt;report-base&gt;/&lt;模块&gt;-20261116-0936/report.html</code></pre>
+      </figure>
+      <h3>下载 / 展示地址（外部）</h3>
+      <ul class="clean">
+        <li>仓库：<a href="https://github.com/08163356/frontend-auto-check">github.com/08163356/frontend-auto-check</a></li>
+        <li>本文 Markdown：<a href="https://github.com/08163356/frontend-auto-check/blob/master/articles/public-ai-selfloop.md">articles/public-ai-selfloop.md</a></li>
+        <li>本文 HTML：<a href="https://github.com/08163356/frontend-auto-check/blob/master/articles/public-ai-selfloop.html">articles/public-ai-selfloop.html</a></li>
+        <li>直接打开 HTML：<a href="https://raw.githubusercontent.com/08163356/frontend-auto-check/master/articles/public-ai-selfloop.html">raw …/public-ai-selfloop.html</a></li>
+      </ul>
+      <p class="note">素材说明：目前有真实测试报告与两张收尾截图，但没有录屏 / 视频文件；因此用「报告 + 截图 + 结构示意」代替，并在文中注明。</p>
+    </section>
+
+    <section id="validation" tabindex="-1" aria-labelledby="val-h">
+      <h2 id="val-h">六 · 验证数据</h2>
+      <div class="grid-2">
+        <div class="card"><span class="badge-ok">✓ 通过</span><h3>本地完整闭环</h3><p class="note">23 项全过：三种验收状态、只保存 passed、两步确认。</p></div>
+        <div class="card"><span class="badge-ok">✓ 通过</span><h3>独立部署链路</h3><p class="note">9 项全过：三服务、中文 URL、路径穿越拒绝。</p></div>
+        <div class="card"><span class="badge-ok">✓ 通过</span><h3>真实端到端</h3><p class="note">经 MCP 38 项全过；满足 5 / 不满足 1 / 待确认 1，网址全部可定位。</p></div>
+        <div class="card"><span class="badge-ok">✓ 通过</span><h3>忙时估算实测</h3><p class="note">提示「还要约 9 分钟、19:23 后再来」，实际 19:23 结束。</p></div>
+      </div>
+    </section>
+
+    <section id="scope" tabindex="-1" aria-labelledby="scope-h">
+      <h2 id="scope-h">七 · 明确不做与边界用例标准</h2>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-scope-cap">
+        <table>
+          <caption id="t-scope-cap">表 5 · 明确不做及原因</caption>
+          <thead><tr><th scope="col">未做项</th><th scope="col">原因</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">AI 自动改业务代码</th><td data-label="原因">红线：只出报告不改代码；断言不成立即产品问题，交给人</td></tr>
+            <tr><th scope="row">智能体 / 独立对话入口</th><td data-label="原因">不是工作环境，代码、分支、需求上下文不易读到；改为 IDE 接 MCP</td></tr>
+            <tr><th scope="row">多人并行 / 排队 / 个人 token</th><td data-label="原因">先做通单人体验；当前同一时间只跑一轮或一个探测</td></tr>
+            <tr><th scope="row">桌面录制生成用例</th><td data-label="原因">录的是画面不是 DOM、产出没有断言</td></tr>
+            <tr><th scope="row">单独验收页面 / 回写需求系统</th><td data-label="原因">只返回带锚点的报告网址</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>边界用例标准</strong>（本次不补过往模块，后续写新用例按此执行）：空值与无结果空态、特殊字符与超长文本、上限与未选、翻到最后一页、权限与工作区差异、他人锁定 / 已有草稿等状态差异、写操作边界（先 <code>hold</code> 并写 <code>holdReason</code>）、需求明确「不该发生」的负例。每条都要写 <code>module</code> / <code>author</code> / <code>covers</code>。</p>
+    </section>
+
+    <section id="quickstart" tabindex="-1" aria-labelledby="qs-h">
+      <h2 id="qs-h">八 · 30 秒上手与项目信息</h2>
+      <figure>
+        <figcaption id="qs-code-cap">代码 4 · 克隆、自测、跑完整闭环</figcaption>
+        <pre role="region" aria-labelledby="qs-code-cap" tabindex="0"><code>git clone https://github.com/08163356/frontend-auto-check.git
+cd frontend-auto-check
+
+npm test       # 全套自测
+npm run demo   # 完整需求自闭环，纯本地 in-process</code></pre>
+      </figure>
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="t-about-cap">
+        <table>
+          <caption id="t-about-cap">表 6 · 项目档案</caption>
+          <thead><tr><th scope="col">项</th><th scope="col">值</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">项目</th><td data-label="值"><code>frontend-auto-check</code></td></tr>
+            <tr><th scope="row">仓库</th><td data-label="值"><a href="https://github.com/08163356/frontend-auto-check">github.com/08163356/frontend-auto-check</a></td></tr>
+            <tr><th scope="row">许可 / 依赖</th><td data-label="值">MIT；零第三方依赖，Node.js ≥ 20</td></tr>
+            <tr><th scope="row">文档</th><td data-label="值"><code>docs/01</code> 完整总结、<code>02</code> 分层设计、<code>03</code> 迁移手册、<code>04</code> 双模式、<code>05</code> 配置参考、<code>06</code> 脱敏清单</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="fold">
+        <summary>附录：22 个 MCP 工具（前缀可配）</summary>
+        <div><p class="note"><code>feature_intake</code> · <code>case_scaffold</code> · <code>case_selfcheck</code> · <code>case_traps</code> · <code>go</code> · <code>run</code> · <code>progress</code> · <code>get_report</code> · <code>list_runs</code> · <code>acceptance</code> · <code>workspace_push</code> · <code>workspace_list</code> · <code>workspace_drop</code> · <code>probe</code> · <code>probe_result</code> · <code>modules</code> · <code>contrib_list</code> · <code>contrib_get</code> · <code>contrib_push</code> · <code>contrib_promote</code> · <code>healthcheck</code> · <code>mode</code></p></div>
+      </details>
+      <div class="callout"><strong>结语</strong>：这套系统真正想解决的不是「让自动化测试更快」，而是<strong>让结论可信</strong> —— 不许猜、不许改断言、不许把别人的用例悄悄混进回归集、不许把没跑通的东西说成通过。剩下的，交给一个网址，交给人来判断。</div>
+    </section>
+  </main>
+</div>
+
+<footer><div class="footer-inner">frontend-auto-check · AI前端需求的自闭环MCP · 对外发布版（全文脱敏）· MIT · 同内容另有 <code>public-ai-selfloop.md</code>。</div></footer>
+
+<script type="module">
+  const nav = document.querySelector('nav.toc');
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const supportsNative = CSS.supports('scroll-target-group: auto');
+  const syncAriaCurrent = () => {
+    const current = document.querySelector('nav.toc a:target-current') || document.querySelector('nav.toc a.target-current');
+    for (const link of links) link.setAttribute('aria-current', link === current ? 'true' : 'false');
+  };
+  if (supportsNative) {
+    syncAriaCurrent();
+    document.addEventListener('scrollend', syncAriaCurrent);
+  } else {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const id = entry.target.getAttribute('id');
+        for (const link of links) {
+          const active = link.getAttribute('href') === `#${id}`;
+          link.classList.toggle('target-current', active);
+          link.setAttribute('aria-current', active ? 'true' : 'false');
+        }
+      }
+    }, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
+    for (const section of sections) observer.observe(section);
+  }
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
